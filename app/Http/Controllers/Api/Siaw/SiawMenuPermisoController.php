@@ -78,7 +78,7 @@ class SiawMenuPermisoController extends Controller
      *      path="/api/siaw_menu_permiso",
      *      tags={"MenuPermiso"},
      *      summary="Vincular un permiso a un menú",
-     *      description="Solo superuser/admin. Un menú admite un ÚNICO permiso requerido: si ya tiene uno, la alta se rechaza (422) — desvincular el actual antes de asignar otro.",
+     *      description="Solo GM/admin. Un menú admite un ÚNICO permiso requerido: si ya tiene uno, la alta se rechaza (422) — desvincular el actual antes de asignar otro.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -112,7 +112,7 @@ class SiawMenuPermisoController extends Controller
      *      path="/api/siaw_menu_permiso/{siaw_menu_permiso}",
      *      tags={"MenuPermiso"},
      *      summary="Actualizar un vínculo menú-permiso",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_menu_permiso", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -145,7 +145,7 @@ class SiawMenuPermisoController extends Controller
      *      path="/api/siaw_menu_permiso/{siaw_menu_permiso}",
      *      tags={"MenuPermiso"},
      *      summary="Quitar un vínculo menú-permiso",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_menu_permiso", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(

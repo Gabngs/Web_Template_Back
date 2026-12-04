@@ -7,12 +7,12 @@ return [
 
     'allowed_origins' => explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:4200')),
 
-    // Fuera de producción, matchea cualquier puerto en localhost — evita
+    // Fuera de producción, matchea localhost / 127.0.0.1 en cualquier puerto — evita
     // tener que actualizar CORS_ALLOWED_ORIGINS cada vez que el frontend
     // (Angular, IIS Express, etc.) arranca en un puerto distinto.
     'allowed_origins_patterns' => array_filter(explode(',', env(
         'CORS_ALLOWED_ORIGIN_PATTERNS',
-        env('APP_ENV', 'production') !== 'production' ? '#^https?://localhost:\d+$#' : ''
+        env('APP_ENV', 'production') !== 'production' ? '#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#' : ''
     ))),
 
     'allowed_headers' => ['*'],

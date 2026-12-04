@@ -33,9 +33,9 @@ Route::middleware(['session.key', 'auth:sanctum', 'throttle:api', 'forzar.cambio
 
         // Solo superuser o admin pueden ejecutar estas acciones
         Route::post('/reset-password/{id}', [AuthController::class, 'resetPassword'])
-            ->middleware('permiso:isSuperUser,isAdmin');
+            ->middleware('permiso:GM,isAdmin');
 
         Route::post('/unblock/{email}', [AuthController::class, 'unblockUser'])
-            ->middleware('permiso:isSuperUser,isAdmin');
+            ->middleware('permiso:GM,isAdmin');
     });
 });

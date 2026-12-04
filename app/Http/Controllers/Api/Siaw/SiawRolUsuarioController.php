@@ -79,7 +79,7 @@ class SiawRolUsuarioController extends Controller
      *      path="/api/siaw_rol_usuario",
      *      tags={"RolUsuario"},
      *      summary="Asignar un rol a un usuario",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -113,7 +113,7 @@ class SiawRolUsuarioController extends Controller
      *      path="/api/siaw_rol_usuario/{siaw_rol_usuario}",
      *      tags={"RolUsuario"},
      *      summary="Actualizar una asignación rol-usuario",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_rol_usuario", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -146,7 +146,7 @@ class SiawRolUsuarioController extends Controller
      *      path="/api/siaw_rol_usuario/{siaw_rol_usuario}",
      *      tags={"RolUsuario"},
      *      summary="Quitar un rol de un usuario",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_rol_usuario", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(
@@ -172,7 +172,7 @@ class SiawRolUsuarioController extends Controller
      *      path="/api/siaw_rol_usuario/sync",
      *      tags={"RolUsuario"},
      *      summary="Reemplazar todos los roles de un usuario (pick-list Disponibles/Asignados)",
-     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. rol_ids puede ir vacío para quitar todos. No cambia cómo se resuelven los permisos hoy (siaw_usuarios.rol_id sigue siendo la fuente). Solo superuser/admin.",
+     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. rol_ids puede ir vacío para quitar todos. No cambia cómo se resuelven los permisos hoy (siaw_usuarios.rol_id sigue siendo la fuente). Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,

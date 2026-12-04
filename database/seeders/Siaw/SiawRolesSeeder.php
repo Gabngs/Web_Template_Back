@@ -18,8 +18,8 @@ class SiawRolesSeeder extends Seeder
         // definan los primeros módulos de negocio.
         $roles = [
             [
-                'name'        => 'Super Usuario',
-                'slug'        => 'isSuperUser',
+                'name'        => 'God Mode',
+                'slug'        => 'GM',
                 'descripcion' => 'Acceso total al sistema sin restricciones.',
             ],
             [

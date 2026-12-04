@@ -29,6 +29,7 @@ Usuario admin sembrado por `SiawUsuarioAdminSeeder` — ver esa clase para las c
 ## Documentación
 
 - [`docs/CONFIG_bases-datos-migraciones-seeders-rutas.md`](docs/CONFIG_bases-datos-migraciones-seeders-rutas.md) — cómo están armadas las 3 conexiones, el ledger centralizado de migraciones/seeders y las rutas
+- [`docs/MENUS_PERMISOS_ROLES.md`](docs/MENUS_PERMISOS_ROLES.md) — cómo se arman los menús, los permisos CRUD de cada modelo, los roles (principal + adicionales) y a quién se asignan
 - [`docs/CONFIGURAR_SECRETS.md`](docs/CONFIGURAR_SECRETS.md) — checklist de secrets al clonar este repo (GitHub Actions, K3s, RSA, correo)
 - [`docs/RUNBOOK_BD_Y_SEGURIDAD.md`](docs/RUNBOOK_BD_Y_SEGURIDAD.md) — usuarios de BD acotados, rotación de contraseñas, endurecimiento del VPS
 

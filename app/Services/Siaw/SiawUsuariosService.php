@@ -8,6 +8,7 @@ use App\Models\dbsiaw\SiawRoles;
 use App\Models\dbsiaw\SiawUsuarios;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -16,8 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class SiawUsuariosService extends AbstractModuleService
 {
-    /** Slug del rol superusuario en siaw_roles. */
-    private const ROL_SUPER = 'isSuperUser';
+    use ProtegeSuperusuario;
 
     public function __construct(protected CrudService $crud) {}
 
@@ -63,7 +63,7 @@ class SiawUsuariosService extends AbstractModuleService
 
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
 
-        // Alta directa de un superusuario: solo otro superusuario puede hacerlo.
+        // Alta directa de un GM: solo otro GM puede hacerlo.
         $this->assertPuedeAsignarRolSuper($data['rol_id'] ?? null);
 
         $usuario = $this->crud->create(
@@ -85,22 +85,27 @@ class SiawUsuariosService extends AbstractModuleService
 
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
 
-        // 1. Nadie que no sea superusuario toca a un superusuario (ningún campo).
+        // 1. Nadie que no sea GM toca a un GM (ningún campo).
         $this->assertPuedeGestionar($model);
 
-        // 2. Ascender a alguien a superusuario también exige serlo.
+        // 2. Ascender a alguien a GM también exige serlo.
         if (array_key_exists('rol_id', $data)) {
             $this->assertPuedeAsignarRolSuper($data['rol_id']);
 
-            // 3. Candado: un superusuario no puede quitarse el rol a sí mismo.
-            if ($this->esSuper($model) && $this->esActor($model) && !$this->rolPkidEsSuper($data['rol_id'])) {
+            // 3. Candado: un GM no puede quitarse el rol a sí mismo.
+            if ($this->esSuper($model) && $this->esActor($model) && !$this->rolEsSuper($data['rol_id'])) {
                 throw ValidationException::withMessages([
-                    'rol_id' => ['No puedes quitarte a ti mismo el rol de superusuario.'],
+                    'rol_id' => ['No puedes quitarte a ti mismo el rol de GM.'],
                 ]);
             }
         }
 
         $model = $this->crud->update($model, $data, 'actualizar_siaw_usuario');
+
+        // Desactivar a un usuario cierra al instante todas sus sesiones vivas.
+        if (array_key_exists('activo', $data) && !$model->activo) {
+            $model->tokens()->delete();
+        }
 
         return $model->load(self::RELATIONS);
     }
@@ -109,28 +114,27 @@ class SiawUsuariosService extends AbstractModuleService
     {
         $this->assertPuedeGestionar($model);
 
-        // Candado anti auto-bloqueo: un superusuario no puede borrar su propia cuenta.
+        // Candado anti auto-bloqueo: un GM no puede borrar su propia cuenta.
         if ($this->esSuper($model) && $this->esActor($model)) {
             throw ValidationException::withMessages([
-                'usuario' => ['No puedes eliminar tu propia cuenta de superusuario.'],
+                'usuario' => ['No puedes eliminar tu propia cuenta de GM.'],
             ]);
         }
 
-        return $this->crud->delete($model, 'eliminar_siaw_usuario');
+        $eliminado = $this->crud->delete($model, 'eliminar_siaw_usuario');
+
+        // Un usuario eliminado no conserva sesiones vivas.
+        $model->tokens()->delete();
+
+        return $eliminado;
     }
 
-    // ─── Guardas de superusuario ────────────────────────────────────────────
+    // ─── Guardas de GM ────────────────────────────────────────────
 
-    /** El actor autenticado tiene el rol superusuario. */
-    private function actorEsSuper(): bool
-    {
-        return Token::user()?->rol?->slug === self::ROL_SUPER;
-    }
-
-    /** El usuario dado tiene el rol superusuario. */
+    /** El usuario dado tiene el rol GM. */
     private function esSuper(?SiawUsuarios $usuario): bool
     {
-        return $usuario?->rol?->slug === self::ROL_SUPER;
+        return $this->usuarioEsSuper($usuario?->pkid);
     }
 
     /** El usuario dado es el propio actor autenticado. */
@@ -139,32 +143,25 @@ class SiawUsuariosService extends AbstractModuleService
         return Token::pkid() !== null && (int) Token::pkid() === (int) $usuario->pkid;
     }
 
-    /** $rolPkid (ya mapeado a PKID) corresponde al rol superusuario. */
-    private function rolPkidEsSuper($rolPkid): bool
-    {
-        return !empty($rolPkid)
-            && SiawRoles::where('pkid', $rolPkid)->value('slug') === self::ROL_SUPER;
-    }
-
     /**
-     * Ninguna acción de escritura sobre un usuario que ES superusuario, salvo
+     * Ninguna acción de escritura sobre un usuario que ES GM, salvo
      * que quien la ejecuta también lo sea.
      */
     private function assertPuedeGestionar(Model $model): void
     {
         if ($this->esSuper($model) && !$this->actorEsSuper()) {
             throw ValidationException::withMessages([
-                'usuario' => ['Solo un superusuario puede modificar o eliminar a otro superusuario.'],
+                'usuario' => ['Solo un GM puede modificar o eliminar a otro GM.'],
             ]);
         }
     }
 
-    /** Asignar/otorgar el rol superusuario solo lo puede hacer un superusuario. */
+    /** Asignar/otorgar el rol GM solo lo puede hacer un GM. */
     private function assertPuedeAsignarRolSuper($rolPkid): void
     {
-        if ($this->rolPkidEsSuper($rolPkid) && !$this->actorEsSuper()) {
+        if ($this->rolEsSuper($rolPkid) && !$this->actorEsSuper()) {
             throw ValidationException::withMessages([
-                'rol_id' => ['Solo un superusuario puede asignar el rol de superusuario.'],
+                'rol_id' => ['Solo un GM puede asignar el rol de GM.'],
             ]);
         }
     }

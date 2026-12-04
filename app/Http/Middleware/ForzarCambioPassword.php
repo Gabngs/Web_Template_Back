@@ -18,6 +18,16 @@ class ForzarCambioPassword
     {
         $usuario = $request->user();
 
+        // Defensa en profundidad: un usuario desactivado no opera aunque conserve un token.
+        if ($usuario && !$usuario->activo) {
+            $request->user()->currentAccessToken()?->delete();
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Usuario desactivado.',
+            ], 401);
+        }
+
         if ($usuario?->debe_cambiar_password) {
             foreach (self::RUTAS_EXENTAS as $ruta) {
                 if ($request->is($ruta)) {

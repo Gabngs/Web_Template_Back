@@ -79,7 +79,7 @@ class SiawPermisoUsuarioController extends Controller
      *      path="/api/siaw_permiso_usuario",
      *      tags={"PermisoUsuario"},
      *      summary="Asignar un permiso directamente a un usuario",
-     *      description="Override puntual sobre lo que da el rol del usuario. Solo superuser/admin.",
+     *      description="Override puntual sobre lo que da el rol del usuario. Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -114,7 +114,7 @@ class SiawPermisoUsuarioController extends Controller
      *      path="/api/siaw_permiso_usuario/{siaw_permiso_usuario}",
      *      tags={"PermisoUsuario"},
      *      summary="Actualizar una asignación permiso-usuario",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_permiso_usuario", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -148,7 +148,7 @@ class SiawPermisoUsuarioController extends Controller
      *      path="/api/siaw_permiso_usuario/{siaw_permiso_usuario}",
      *      tags={"PermisoUsuario"},
      *      summary="Quitar un permiso asignado directamente a un usuario",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_permiso_usuario", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(
@@ -174,7 +174,7 @@ class SiawPermisoUsuarioController extends Controller
      *      path="/api/siaw_permiso_usuario/sync",
      *      tags={"PermisoUsuario"},
      *      summary="Reemplazar los permisos concedidos directamente a un usuario (pick-list Disponibles/Asignados)",
-     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. Solo afecta filas con permitido=true; las denegaciones explícitas (permitido=false) no se tocan acá. permiso_ids puede ir vacío para quitar todos. Solo superuser/admin.",
+     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. Solo afecta filas con permitido=true; las denegaciones explícitas (permitido=false) no se tocan acá. permiso_ids puede ir vacío para quitar todos. Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,

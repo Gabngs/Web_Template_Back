@@ -20,7 +20,7 @@ class SiawUsuarioAdminSeeder extends Seeder
 
         $rol = DB::connection($conn)
             ->table('siaw_roles')
-            ->where('slug', 'isSuperUser')
+            ->where('slug', 'GM')
             ->first();
 
         $usuario = DB::connection($conn)

@@ -7,6 +7,7 @@ use App\Models\dbsiaw\SiawPermisoRol;
 use App\Models\dbsiaw\SiawRoles;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,8 @@ class SiawPermisoRolService extends AbstractModuleService
         'permiso_id' => SiawContentPermisos::class,
         'rol_id'     => SiawRoles::class,
     ];
+
+    use ProtegeSuperusuario;
 
     public function __construct(protected CrudService $crud) {}
 
@@ -38,6 +41,7 @@ class SiawPermisoRolService extends AbstractModuleService
     public function store(array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi($this->rolEsSuper($data['rol_id'] ?? null), 'rol_id');
 
         // Idempotente: sumar un permiso que el rol ya tiene NO crea una fila
         // duplicada. Si la dupla existe se devuelve; si estaba soft-deleted se
@@ -61,11 +65,13 @@ class SiawPermisoRolService extends AbstractModuleService
     public function update(Model $model, array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi($this->rolEsSuper($model->rol_id) || $this->rolEsSuper($data['rol_id'] ?? null), 'rol_id');
         return $this->crud->update($model, $data, 'actualizar_permiso_rol');
     }
 
     public function destroy(Model $model): Model
     {
+        $this->exigirSuperSi($this->rolEsSuper($model->rol_id), 'rol_id');
         return $this->crud->delete($model, 'eliminar_permiso_rol');
     }
 
@@ -78,6 +84,9 @@ class SiawPermisoRolService extends AbstractModuleService
     public function sync(string $rolUuid, array $permisoUuids): mixed
     {
         $rolPkid      = SiawRoles::where('id', $rolUuid)->value('pkid');
+
+        $this->exigirSuperSi($this->rolEsSuper($rolPkid), 'rol_id');
+
         $permisoPkids = SiawContentPermisos::whereIn('id', $permisoUuids)->pluck('pkid')->map(fn ($v) => (int) $v)->all();
 
         $actuales = SiawPermisoRol::where('rol_id', $rolPkid)->get()->keyBy('permiso_id');

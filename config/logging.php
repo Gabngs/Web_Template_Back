@@ -62,6 +62,9 @@ return [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
+            // Artisan por CLI (root) y php-fpm (www-data) escriben el mismo archivo: sin 0666 el que lo crea
+            // primero deja al otro con "Permission denied" y todas las excepciones se ocultan tras un 500.
+            'permission' => 0666,
             'replace_placeholders' => true,
         ],
 
@@ -70,6 +73,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
+            'permission' => 0666,
             'replace_placeholders' => true,
         ],
 

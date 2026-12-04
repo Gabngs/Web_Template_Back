@@ -151,12 +151,12 @@ Route::prefix('api')
     });
 ```
 
-Agregar un módulo = crear `routes/modules/{modulo}.php`, sin tocar el provider. Cada archivo de módulo solo declara sus rutas y, si le hace falta, el sub-grupo `->middleware('permiso:isSuperUser,isAdmin')` (u otro slug) para sus rutas sensibles — ver ejemplo en [routes/modules/siaw_usuarios.php](routes/modules/siaw_usuarios.php).
+Agregar un módulo = crear `routes/modules/{modulo}.php`, sin tocar el provider. Cada archivo de módulo solo declara sus rutas y, si le hace falta, el sub-grupo `->middleware('permiso:GM,isAdmin')` (u otro slug) para sus rutas sensibles — ver ejemplo en [routes/modules/siaw_usuarios.php](routes/modules/siaw_usuarios.php).
 
 Las rutas **públicas** de auth (`/auth/public-key`, `/auth/challenge`, `/auth/login`) NO viven en `routes/modules/` — están en [routes/api/api.php](routes/api/api.php), cargadas por `bootstrap/app.php` vía `withRouting(api: ...)`, fuera de este grupo protegido.
 
 ### Permisos en rutas — cuándo mapear y cuándo no
 
-El CRUD básico (`index`/`show`) no lleva middleware de permiso — cualquier usuario autenticado puede leer, y es el frontend el que oculta/deshabilita según los permisos que trae el usuario. Las rutas de escritura (`store`/`update`/`destroy`) sí llevan `->middleware('permiso:isSuperUser,isAdmin')` explícito, porque confiar solo en que el frontend oculte el botón no alcanza: cualquiera con un token válido puede llamar al endpoint directo (Postman, curl).
+El CRUD básico (`index`/`show`) no lleva middleware de permiso — cualquier usuario autenticado puede leer, y es el frontend el que oculta/deshabilita según los permisos que trae el usuario. Las rutas de escritura (`store`/`update`/`destroy`) sí llevan `->middleware('permiso:GM,isAdmin')` explícito, porque confiar solo en que el frontend oculte el botón no alcanza: cualquiera con un token válido puede llamar al endpoint directo (Postman, curl).
 
 Ver el detalle completo (incluida la regla de orden de rutas y por qué esto no lo resuelve CORS) en el Vault: `Template Estandar Backend/Service Patron/Conexiones, Migraciones y Rutas.md`.

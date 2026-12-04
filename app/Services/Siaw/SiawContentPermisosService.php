@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
 class SiawContentPermisosService extends AbstractModuleService
 {
     // Roles que reciben AUTOMÁTICAMENTE todo permiso nuevo — misma convención
-    // que usan los seeders (whereIn slug ['isSuperUser', 'isAdmin']).
-    private const ROLES_SUPER = ['isSuperUser', 'isAdmin'];
+    // que usan los seeders (whereIn slug ['GM', 'isAdmin']).
+    private const ROLES_SUPER = ['GM', 'isAdmin'];
 
     public function __construct(protected CrudService $crud) {}
 
@@ -122,6 +122,54 @@ class SiawContentPermisosService extends AbstractModuleService
     }
 
     /**
+     * Acciones del CRUD estándar de un modelo: codename `can_{accion}_{app_model}`.
+     * Es la convención que consumen las rutas (`permiso:can_create_x`) y los menús (`can_view_x`).
+     */
+    public const ACCIONES_CRUD = [
+        'view'   => 'Puede visualizar',
+        'create' => 'Puede crear registros en',
+        'update' => 'Puede modificar registros en',
+        'delete' => 'Puede eliminar registros en',
+    ];
+
+    /**
+     * Crea los 4 permisos CRUD (can_view / can_create / can_update / can_delete) de un content model
+     * YA registrado (se necesita su pkid) y los asigna a los roles super. Idempotente: un codename
+     * que ya existe se reutiliza (y se restaura si estaba eliminado) y solo se completa su asignación.
+     *
+     * @return SiawContentPermisos[] los 4 permisos, creados o ya existentes
+     */
+    public function generarCrud(SiawContentModel $model): array
+    {
+        $permisos = [];
+
+        foreach (self::ACCIONES_CRUD as $accion => $texto) {
+            $codename  = "can_{$accion}_{$model->app_model}";
+            $existente = SiawContentPermisos::withTrashed()->where('codename', $codename)->first();
+
+            if ($existente) {
+                if ($existente->trashed()) {
+                    $existente->restore();
+                }
+                $permisos[] = $existente;
+                continue;
+            }
+
+            $permisos[] = $this->crud->create(SiawContentPermisos::class, [
+                'id'               => Str::uuid()->toString(),
+                'content_model_id' => $model->pkid,
+                'codename'         => $codename,
+                'desc'             => "{$texto} {$model->nombre_display}",
+                'sistema_id'       => $model->sistema_id,
+            ], 'crear_permiso');
+        }
+
+        $this->asignarARolesSuper(array_map(fn ($p) => $p->pkid, $permisos));
+
+        return $permisos;
+    }
+
+    /**
      * El permiso hereda el sistema de su content model. Si el permiso no tiene
      * modelo, o el modelo aún no tiene sistema asignado, queda en null (y el
      * filtro por sistema lo sigue mostrando cuando no hay selección).
@@ -136,10 +184,10 @@ class SiawContentPermisosService extends AbstractModuleService
     }
 
     /**
-     * Vincula cada permiso recién creado a los roles "super" (isSuperUser /
+     * Vincula cada permiso recién creado a los roles "super" (GM /
      * isAdmin) en siaw_permiso_rol. Idempotente: si la dupla ya existe la
      * ignora, y si estaba soft-deleted la restaura — nunca crea filas
-     * duplicadas. Así el superusuario siempre tiene TODOS los permisos sin
+     * duplicadas. Así el GM siempre tiene TODOS los permisos sin
      * depender de que alguien lo sincronice a mano.
      */
     private function asignarARolesSuper(array $permisoPkids): void

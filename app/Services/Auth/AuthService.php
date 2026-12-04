@@ -8,6 +8,8 @@ use App\Models\dbsiaw\SiawMenus;
 use App\Models\dbsiaw\SiawPermisoRol;
 use App\Models\dbsiaw\SiawTokensAcceso;
 use App\Models\dbsiaw\SiawUsuarios;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
+use App\Support\AccesoUsuario;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,8 +20,11 @@ use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
+    use ProtegeSuperusuario;
+
     private const MAX_SESSIONS      = 3;
-    private const MAX_ATTEMPTS      = 10;
+    private const MAX_ATTEMPTS      = 10;   // por cuenta desde una misma IP
+    private const MAX_CUENTA        = 50;   // por cuenta sumando todas las IP
     private const MAX_IP_ATTEMPTS   = 20;
     private const BLOCK_MINUTES     = 30;
     private const IP_BLOCK_MINUTES  = 60;
@@ -70,7 +75,9 @@ class AuthService
             throw new AuthenticationException('Credenciales incorrectas.');
         }
 
-        $this->clearFailedAttempts($data['email']);
+        // Solo se limpia lo de esta IP: un ingreso correcto no reinicia el contador de otra.
+        $llave = $this->llaves($data['email'])['origen'];
+        cache()->forget("login_attempts_{$llave}");
         $this->clearIpAttempts();
         $this->enforceSesionLimit($usuario);
 
@@ -191,20 +198,23 @@ class AuthService
 
     public function armarPaqueteSesion(SiawUsuarios $usuario): array
     {
-        $rol = $usuario->rol;
+        // Roles por las dos vías (siaw_usuarios.rol_id + siaw_rol_usuario): se suman, no se pisan.
+        $roles = AccesoUsuario::roles($usuario->pkid);
 
-        if (!$rol) {
-            return ['rol' => null, 'permisos' => [], 'menus' => []];
+        if ($roles->isEmpty()) {
+            return ['rol' => null, 'roles' => [], 'permisos' => [], 'menus' => []];
         }
 
-
-        $esSuper    = $rol->slug === 'isSuperUser';
+        // `rol` = el principal (rol_id) si lo hay; si no, el primero adicional. `roles` = todos.
+        $rol        = $roles->firstWhere('pkid', $usuario->rol_id) ?? $roles->first();
+        $esSuper    = $roles->contains('slug', AccesoUsuario::ROL_SUPER);
         $permisoIds = collect();
 
         if ($esSuper) {
             $permisos = SiawContentPermisos::pluck('codename')->filter()->values();
         } else {
-            $permisoIds = SiawPermisoRol::where('rol_id', $rol->pkid)->pluck('permiso_id');
+            // Unión de los permisos de todos los roles, ajustada por los overrides del usuario.
+            $permisoIds = AccesoUsuario::permisoIds($usuario->pkid);
 
             $permisos = SiawContentPermisos::whereIn('pkid', $permisoIds)
                 ->pluck('codename')
@@ -256,6 +266,7 @@ class AuthService
 
         return [
             'rol'      => ['id' => $rol->id, 'name' => $rol->name, 'slug' => $rol->slug],
+            'roles'    => $roles->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'slug' => $r->slug])->values(),
             'permisos' => $permisos,
             'menus'    => $menus,
         ];
@@ -327,6 +338,8 @@ class AuthService
 
     public function resetPassword(SiawUsuarios $usuario): array
     {
+        $this->exigirSuperSi($this->usuarioEsSuper($usuario->pkid));
+
         $temporal = Str::random(10) . random_int(10, 99);
 
         $usuario->update([
@@ -429,27 +442,49 @@ class AuthService
 
     // ── Bloqueo por email ─────────────────────────────────────────────────
 
+    /**
+     * El bloqueo normal es por cuenta + IP, para que un tercero no deje fuera al
+     * dueño; el tope por cuenta frena un ataque repartido entre muchas IP.
+     * `login_epoch` cambia al desbloquear y deja sin efecto lo acumulado.
+     */
+    private function llaves(string $email): array
+    {
+        $cuenta = mb_strtolower(trim($email));
+        $epoca  = (int) cache()->get("login_epoch_{$cuenta}", 0);
+
+        return [
+            'origen' => "{$cuenta}|{$epoca}|" . request()->ip(),
+            'cuenta' => "{$cuenta}|{$epoca}",
+        ];
+    }
+
     private function checkEmailBlock(string $email): void
     {
-        if (cache()->has("login_blocked_{$email}")) {
-            $intentos = cache()->get("login_attempts_{$email}", 0);
-            $this->audit('account_blocked_check', $email);
-            throw new AuthenticationException(
-                "Cuenta bloqueada por {$intentos} intentos fallidos. Espere " . self::BLOCK_MINUTES . ' minutos o contacte al administrador.'
-            );
+        foreach ($this->llaves($email) as $llave) {
+            if (cache()->has("login_blocked_{$llave}")) {
+                $intentos = cache()->get("login_attempts_{$llave}", 0);
+                $this->audit('account_blocked_check', $email);
+                throw new AuthenticationException(
+                    "Cuenta bloqueada por {$intentos} intentos fallidos. Espere " . self::BLOCK_MINUTES . ' minutos o contacte al administrador.'
+                );
+            }
         }
     }
 
     private function trackFailedAttempt(string $email): void
     {
-        $key      = "login_attempts_{$email}";
-        $attempts = (int) cache()->get($key, 0) + 1;
+        $topes = ['origen' => self::MAX_ATTEMPTS, 'cuenta' => self::MAX_CUENTA];
 
-        cache()->put($key, $attempts, now()->addMinutes(self::BLOCK_MINUTES));
+        foreach ($this->llaves($email) as $tipo => $llave) {
+            $key      = "login_attempts_{$llave}";
+            $attempts = (int) cache()->get($key, 0) + 1;
 
-        if ($attempts >= self::MAX_ATTEMPTS) {
-            cache()->put("login_blocked_{$email}", true, now()->addMinutes(self::BLOCK_MINUTES));
-            $this->audit('account_blocked', $email, ['intentos' => $attempts]);
+            cache()->put($key, $attempts, now()->addMinutes(self::BLOCK_MINUTES));
+
+            if ($attempts >= $topes[$tipo]) {
+                cache()->put("login_blocked_{$llave}", true, now()->addMinutes(self::BLOCK_MINUTES));
+                $this->audit('account_blocked', $email, ['intentos' => $attempts, 'alcance' => $tipo]);
+            }
         }
 
         $this->trackIpAttempt();
@@ -457,8 +492,8 @@ class AuthService
 
     private function clearFailedAttempts(string $email): void
     {
-        cache()->forget("login_attempts_{$email}");
-        cache()->forget("login_blocked_{$email}");
+        $cuenta = mb_strtolower(trim($email));
+        cache()->forever("login_epoch_{$cuenta}", (int) cache()->get("login_epoch_{$cuenta}", 0) + 1);
     }
 
     // ── Bloqueo por IP ────────────────────────────────────────────────────

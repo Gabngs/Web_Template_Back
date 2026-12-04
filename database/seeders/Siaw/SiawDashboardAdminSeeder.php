@@ -55,10 +55,10 @@ class SiawDashboardAdminSeeder extends Seeder
                 'updated_at'       => $now,
             ]);
 
-        // 3. Asignar el permiso a isSuperUser e isAdmin (idempotente)
+        // 3. Asignar el permiso a GM e isAdmin (idempotente)
         $roles = DB::connection($connection)
             ->table('siaw_roles')
-            ->whereIn('slug', ['isSuperUser', 'isAdmin'])
+            ->whereIn('slug', ['GM', 'isAdmin'])
             ->get();
 
         foreach ($roles as $rol) {

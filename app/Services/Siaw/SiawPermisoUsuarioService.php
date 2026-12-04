@@ -7,6 +7,7 @@ use App\Models\dbsiaw\SiawPermisoUsuario;
 use App\Models\dbsiaw\SiawUsuarios;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,8 @@ class SiawPermisoUsuarioService extends AbstractModuleService
         'permiso_id' => SiawContentPermisos::class,
         'usuario_id' => SiawUsuarios::class,
     ];
+
+    use ProtegeSuperusuario;
 
     public function __construct(protected CrudService $crud) {}
 
@@ -35,6 +38,7 @@ class SiawPermisoUsuarioService extends AbstractModuleService
     public function store(array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi($this->usuarioEsSuper($data['usuario_id'] ?? null), 'usuario_id');
         $data['id'] = Str::uuid()->toString();
 
         return $this->crud->create(SiawPermisoUsuario::class, $data, 'asignar_permiso_usuario');
@@ -43,12 +47,15 @@ class SiawPermisoUsuarioService extends AbstractModuleService
     public function update(Model $model, array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi($this->usuarioEsSuper($model->usuario_id) || $this->usuarioEsSuper($data['usuario_id'] ?? null), 'usuario_id');
 
         return $this->crud->update($model, $data, 'actualizar_permiso_usuario');
     }
 
     public function destroy(Model $model): Model
     {
+        $this->exigirSuperSi($this->usuarioEsSuper($model->usuario_id), 'usuario_id');
+
         return $this->crud->delete($model, 'eliminar_permiso_usuario');
     }
 
@@ -63,6 +70,8 @@ class SiawPermisoUsuarioService extends AbstractModuleService
     public function sync(string $usuarioUuid, array $permisoUuids): mixed
     {
         $usuarioPkid  = SiawUsuarios::where('id', $usuarioUuid)->value('pkid');
+
+        $this->exigirSuperSi($this->usuarioEsSuper($usuarioPkid), 'usuario_id');
         $permisoPkids = SiawContentPermisos::whereIn('id', $permisoUuids)->pluck('pkid')->map(fn ($v) => (int) $v)->all();
 
         $actuales = SiawPermisoUsuario::where('usuario_id', $usuarioPkid)

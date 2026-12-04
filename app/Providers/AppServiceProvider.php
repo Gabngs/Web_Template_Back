@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Database\CentralMigrationRepository;
 use App\Models\dbsiaw\SiawTokensAcceso;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -42,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
             $nombre = config('app.name');
             $view->with('marca', $nombre && $nombre !== 'Laravel' ? $nombre : 'LCS Backend');
         });
+
+        // Detrás del ingress: sin esto todos comparten la IP del proxy y no se detecta HTTPS.
+        TrustProxies::at(config('seguridad.proxies'));
+        TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT);
 
         // Cada subcarpeta de database/migrations/ es un módulo con su propia conexión.
         $this->loadMigrationsFrom(glob(database_path('migrations/*'), GLOB_ONLYDIR));

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('id')->unique();
 
             $table->string('name', 100)->unique();
-            $table->string('slug', 50)->unique()->comment('Identificador programático: isSuperUser, isAdmin, isAgent, isSupervisor');
+            $table->string('slug', 50)->unique()->comment('Identificador programático: GM, isAdmin, isAgent, isSupervisor');
             $table->string('guard_name', 100)->default('api');
             $table->string('descripcion', 255)->nullable();
             $table->boolean('activo')->default(true);

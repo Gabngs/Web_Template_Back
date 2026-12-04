@@ -5,11 +5,14 @@ namespace App\Services\Siaw;
 use App\Models\dbsiaw\SiawRoles;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class SiawRolesService extends AbstractModuleService
 {
+    use ProtegeSuperusuario;
+
     public function __construct(protected CrudService $crud) {}
 
     /**
@@ -43,6 +46,7 @@ class SiawRolesService extends AbstractModuleService
 
     public function store(array $data): Model
     {
+        $this->exigirSuperSi(($data['slug'] ?? null) === 'GM', 'slug');
         $data['id'] = Str::uuid()->toString();
 
         $model = $this->crud->create(
@@ -56,6 +60,7 @@ class SiawRolesService extends AbstractModuleService
 
     public function update(Model $model, array $data): Model
     {
+        $this->exigirSuperSi($model->slug === 'GM' || ($data['slug'] ?? null) === 'GM', 'slug');
         $model = $this->crud->update(
             $model,
             $data,
@@ -67,6 +72,7 @@ class SiawRolesService extends AbstractModuleService
 
     public function destroy(Model $model): Model
     {
+        $this->exigirSuperSi($model->slug === 'GM', 'rol');
         $model->load(self::RELATIONS);
 
         return $this->crud->delete(

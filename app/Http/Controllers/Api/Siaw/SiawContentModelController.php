@@ -95,7 +95,7 @@ class SiawContentModelController extends Controller
      *      path="/api/siaw_content_model",
      *      tags={"siaw_content_model"},
      *      summary="Registrar un modelo de contenido",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -131,7 +131,7 @@ class SiawContentModelController extends Controller
      *      path="/api/siaw_content_model/{siaw_content_model}",
      *      tags={"siaw_content_model"},
      *      summary="Actualizar un modelo de contenido",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_content_model", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -166,7 +166,7 @@ class SiawContentModelController extends Controller
      *      path="/api/siaw_content_model/{siaw_content_model}",
      *      tags={"siaw_content_model"},
      *      summary="Eliminar un modelo de contenido",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_content_model", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(

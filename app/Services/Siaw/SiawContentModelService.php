@@ -7,11 +7,12 @@ use App\Models\dbsiaw\SiawSistemas;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SiawContentModelService extends AbstractModuleService
 {
-    public function __construct(protected CrudService $crud) {}
+    public function __construct(protected CrudService $crud, protected SiawContentPermisosService $permisos) {}
 
     /**
      * Relaciones eager-loaded en index/show, y en la respuesta de store/update/destroy.
@@ -52,16 +53,31 @@ class SiawContentModelService extends AbstractModuleService
 
     public function store(array $data): Model
     {
+        // Por defecto registrar un modelo genera sus 4 permisos CRUD; `permisos_crud=false` lo omite
+        // (p. ej. un modelo de solo lectura que define sus propios permisos).
+        $crearPermisos = (bool) ($data['permisos_crud'] ?? true);
+        unset($data['permisos_crud']);
+
         $data['id'] = Str::uuid()->toString();
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
 
-        $model = $this->crud->create(
-            SiawContentModel::class,
-            $data,
-            'crear_content_model',
-        );
+        // El modelo y sus permisos van juntos: si algo falla no queda un modelo sin permisos.
+        $model = DB::connection('dbsiaw')->transaction(function () use ($data, $crearPermisos) {
+            $model = $this->crud->create(
+                SiawContentModel::class,
+                $data,
+                'crear_content_model',
+            );
 
-        return $model->load(self::RELATIONS);
+            // Los permisos cuelgan del pkid del modelo recién creado y se asignan a los roles super.
+            if ($crearPermisos) {
+                $this->permisos->generarCrud($model);
+            }
+
+            return $model;
+        });
+
+        return $model->load([...self::RELATIONS, 'permisos']);
     }
 
     public function update(Model $model, array $data): Model

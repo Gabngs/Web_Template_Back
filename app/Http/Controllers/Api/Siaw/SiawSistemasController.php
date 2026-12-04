@@ -93,7 +93,7 @@ class SiawSistemasController extends Controller
      *      path="/api/siaw_sistemas",
      *      tags={"siaw_sistemas"},
      *      summary="Registrar un sistema",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -128,7 +128,7 @@ class SiawSistemasController extends Controller
      *      path="/api/siaw_sistemas/{siaw_sistema}",
      *      tags={"siaw_sistemas"},
      *      summary="Actualizar un sistema",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_sistema", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -162,7 +162,7 @@ class SiawSistemasController extends Controller
      *      path="/api/siaw_sistemas/{siaw_sistema}",
      *      tags={"siaw_sistemas"},
      *      summary="Eliminar un sistema",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_sistema", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(

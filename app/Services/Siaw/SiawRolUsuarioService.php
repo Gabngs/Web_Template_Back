@@ -7,6 +7,7 @@ use App\Models\dbsiaw\SiawRoles;
 use App\Models\dbsiaw\SiawUsuarios;
 use App\Services\AbstractModuleService;
 use App\Services\CrudService;
+use App\Services\Siaw\Concerns\ProtegeSuperusuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -16,6 +17,8 @@ class SiawRolUsuarioService extends AbstractModuleService
         'usuario_id' => SiawUsuarios::class,
         'rol_id'     => SiawRoles::class,
     ];
+
+    use ProtegeSuperusuario;
 
     public function __construct(protected CrudService $crud) {}
 
@@ -33,6 +36,7 @@ class SiawRolUsuarioService extends AbstractModuleService
     public function store(array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi($this->usuarioEsSuper($data['usuario_id'] ?? null) || $this->rolEsSuper($data['rol_id'] ?? null), 'rol_id');
         $data['id'] = Str::uuid()->toString();
         return $this->crud->create(SiawRolUsuario::class, $data, 'asignar_rol_usuario');
     }
@@ -40,11 +44,17 @@ class SiawRolUsuarioService extends AbstractModuleService
     public function update(Model $model, array $data): Model
     {
         $this->crud->mapUuidsToPkids($data, $this->uuidMapping);
+        $this->exigirSuperSi(
+            $this->usuarioEsSuper($model->usuario_id) || $this->rolEsSuper($model->rol_id)
+            || $this->usuarioEsSuper($data['usuario_id'] ?? null) || $this->rolEsSuper($data['rol_id'] ?? null),
+            'rol_id',
+        );
         return $this->crud->update($model, $data, 'actualizar_rol_usuario');
     }
 
     public function destroy(Model $model): Model
     {
+        $this->exigirSuperSi($this->usuarioEsSuper($model->usuario_id) || $this->rolEsSuper($model->rol_id), 'rol_id');
         return $this->crud->delete($model, 'eliminar_rol_usuario');
     }
 
@@ -53,6 +63,11 @@ class SiawRolUsuarioService extends AbstractModuleService
     {
         $usuarioPkid = SiawUsuarios::where('id', $usuarioUuid)->value('pkid');
         $rolPkids    = SiawRoles::whereIn('id', $rolUuids)->pluck('pkid')->map(fn ($v) => (int) $v)->all();
+
+        $this->exigirSuperSi(
+            $this->usuarioEsSuper($usuarioPkid) || collect($rolPkids)->contains(fn ($pkid) => $this->rolEsSuper($pkid)),
+            'rol_ids',
+        );
 
         $actuales = SiawRolUsuario::where('usuario_id', $usuarioPkid)->get()->keyBy('rol_id');
 

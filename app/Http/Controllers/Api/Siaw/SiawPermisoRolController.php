@@ -79,7 +79,7 @@ class SiawPermisoRolController extends Controller
      *      path="/api/siaw_permiso_rol",
      *      tags={"PermisoRol"},
      *      summary="Asignar un permiso a un rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -113,7 +113,7 @@ class SiawPermisoRolController extends Controller
      *      path="/api/siaw_permiso_rol/{siaw_permiso_rol}",
      *      tags={"PermisoRol"},
      *      summary="Actualizar una asignación permiso-rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_permiso_rol", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -146,7 +146,7 @@ class SiawPermisoRolController extends Controller
      *      path="/api/siaw_permiso_rol/{siaw_permiso_rol}",
      *      tags={"PermisoRol"},
      *      summary="Quitar un permiso de un rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_permiso_rol", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(
@@ -172,7 +172,7 @@ class SiawPermisoRolController extends Controller
      *      path="/api/siaw_permiso_rol/sync",
      *      tags={"PermisoRol"},
      *      summary="Reemplazar todos los permisos de un rol (pick-list Disponibles/Asignados)",
-     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. permiso_ids puede ir vacío para quitar todos. Solo superuser/admin.",
+     *      description="Manda el estado FINAL del pick-list, no un diff — agrega lo que falte y quita lo que sobre. permiso_ids puede ir vacío para quitar todos. Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,

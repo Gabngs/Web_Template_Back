@@ -93,7 +93,7 @@ class SiawRolesController extends Controller
      *      path="/api/siaw_roles",
      *      tags={"siaw_roles"},
      *      summary="Registrar un rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -130,7 +130,7 @@ class SiawRolesController extends Controller
      *      path="/api/siaw_roles/{siaw_role}",
      *      tags={"siaw_roles"},
      *      summary="Actualizar un rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_role", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -166,7 +166,7 @@ class SiawRolesController extends Controller
      *      path="/api/siaw_roles/{siaw_role}",
      *      tags={"siaw_roles"},
      *      summary="Eliminar un rol",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_role", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(

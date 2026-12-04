@@ -97,7 +97,7 @@ class SiawUsuariosController extends Controller
      *      path="/api/siaw_usuarios",
      *      operationId="storeSiawUsuario",
      *      tags={"siaw_usuarios"},
-     *      summary="Registrar un nuevo usuario — solo superuser/admin",
+     *      summary="Registrar un nuevo usuario — solo GM/admin",
      *      description="El backend genera un password temporal aleatorio y lo envía por correo — no se recibe ni se devuelve en texto plano.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
@@ -137,7 +137,7 @@ class SiawUsuariosController extends Controller
      *      path="/api/siaw_usuarios/{siaw_usuario}",
      *      operationId="updateSiawUsuario",
      *      tags={"siaw_usuarios"},
-     *      summary="Actualizar un usuario — solo superuser/admin",
+     *      summary="Actualizar un usuario — solo GM/admin",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_usuario", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -178,7 +178,7 @@ class SiawUsuariosController extends Controller
      *      path="/api/siaw_usuarios/{siaw_usuario}",
      *      operationId="destroySiawUsuario",
      *      tags={"siaw_usuarios"},
-     *      summary="Eliminar (soft-delete) un usuario — solo superuser/admin",
+     *      summary="Eliminar (soft-delete) un usuario — solo GM/admin",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_usuario", in="path", required=true, @OA\Schema(type="string")),
      *      @OA\Response(

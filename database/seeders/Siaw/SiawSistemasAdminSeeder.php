@@ -65,10 +65,10 @@ class SiawSistemasAdminSeeder extends Seeder
             }
         }
 
-        // 3. Asignar permisos a isSuperUser e isAdmin (idempotente)
+        // 3. Asignar permisos a GM e isAdmin (idempotente)
         $roles = DB::connection($connection)
             ->table('siaw_roles')
-            ->whereIn('slug', ['isSuperUser', 'isAdmin'])
+            ->whereIn('slug', ['GM', 'isAdmin'])
             ->get();
 
         foreach ($roles as $rol) {

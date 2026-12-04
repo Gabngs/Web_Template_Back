@@ -6,8 +6,14 @@ use Illuminate\Console\Command;
 
 class RotateRsaKeys extends Command
 {
+    /**
+     * Slots (de 2h) que se dejan generados por delante: el login aguanta unas 6h
+     * sin que el scheduler logre ejecutar el comando.
+     */
+    public const SLOTS_ADELANTE = 3;
+
     protected $signature   = 'auth:rotate-keys';
-    protected $description = 'Genera pares de claves RSA para el slot de tiempo actual y el siguiente (cada 2h)';
+    protected $description = 'Genera pares de claves RSA para el slot de tiempo actual (2h) y los siguientes';
 
     public function handle(): int
     {
@@ -17,12 +23,12 @@ class RotateRsaKeys extends Command
             mkdir(storage_path('keys'), 0700, true);
         }
 
-        // Se genera el slot actual Y el siguiente. Así, aunque el scheduler
-        // pierda un tick o arranque tarde, cuando currentSlot() avance las
-        // claves del nuevo slot YA están en disco y /auth/public-key nunca
-        // devuelve 500 en el borde de cada período de 2h. getPublicKey() solo
-        // mira el slot actual, no hay fallback: la pre-generación es la red.
-        foreach ([$slot, $slot + 1] as $s) {
+        // Se genera el slot actual Y varios siguientes. Así, aunque el scheduler
+        // se salte ejecuciones o arranque tarde, cuando currentSlot() avance las
+        // claves del nuevo slot YA están en disco y /auth/public-key no devuelve
+        // 500. getPublicKey() solo mira el slot actual, no hay fallback: la
+        // pre-generación es la red.
+        foreach (range($slot, $slot + self::SLOTS_ADELANTE) as $s) {
             if (file_exists(storage_path("keys/private_{$s}.pem"))) {
                 $this->info("Slot {$s}: claves ya existen.");
                 continue;
@@ -75,8 +81,8 @@ class RotateRsaKeys extends Command
     private function cleanOldKeys(int $currentSlot): void
     {
         // slot-1 sigue vivo porque decryptPassword() acepta [slot, slot-1];
-        // slot+1 es el pre-generado de handle(). Todo lo demás se borra.
-        $keep = [$currentSlot - 1, $currentSlot, $currentSlot + 1];
+        // los siguientes son los pre-generados de handle(). El resto se borra.
+        $keep = range($currentSlot - 1, $currentSlot + self::SLOTS_ADELANTE);
 
         foreach (glob(storage_path('keys/private_*.pem')) ?: [] as $file) {
             if (preg_match('/private_(\d+)\.pem$/', $file, $m) && !\in_array((int) $m[1], $keep, true)) {

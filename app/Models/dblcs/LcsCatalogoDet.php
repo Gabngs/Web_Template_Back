@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 class LcsCatalogoDet extends Model
 {
@@ -41,6 +44,29 @@ class LcsCatalogoDet extends Model
         'valor_numerico' => 'decimal:6',
         'activo' => 'boolean',
     ];
+
+    /**
+     * pkid de un valor por (código de catálogo, código de valor). El catálogo no expone
+     * constantes de pkid (estándar): la lógica consulta por código. Cache en memoria por request.
+     */
+    public static function pkidDe(string $catalogoCodigo, string $codigo): ?int
+    {
+        static $cache = [];
+        $key = "{$catalogoCodigo}:{$codigo}";
+
+        return $cache[$key] ??= static::query()
+            ->where('codigo', $codigo)
+            ->whereIn('catalogo_id', LcsCatalogo::where('codigo', $catalogoCodigo)->select('pkid'))
+            ->value('pkid');
+    }
+
+    /** Regla `exists` de un UUID que debe pertenecer a un catálogo concreto (y estar vivo). */
+    public static function reglaExists(string $catalogoCodigo): Exists
+    {
+        return Rule::exists('dblcs.lcs_catalogo_det', 'id')
+            ->where(fn ($q) => $q->whereNull('deleted_at')
+                ->whereIn('catalogo_id', DB::connection('dblcs')->table('lcs_catalogo')->where('codigo', $catalogoCodigo)->select('pkid')));
+    }
 
     public function lcs_catalogo(): BelongsTo
     {

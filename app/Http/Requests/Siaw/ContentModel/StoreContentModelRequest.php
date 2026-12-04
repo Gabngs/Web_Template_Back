@@ -23,6 +23,7 @@ class StoreContentModelRequest extends FormRequest
                 'app_label' => 'required|string|max:100',
                 'app_model' => ['required', 'string', 'max:100', Rule::unique('dbsiaw.siaw_content_model', 'app_model')->withoutTrashed()],
                 'nombre_display' => 'required|string|max:255',
+                'permisos_crud' => 'sometimes|boolean',
             ]
         );
     }
@@ -42,6 +43,7 @@ class StoreContentModelRequest extends FormRequest
                 'nombre_display.required' => 'El nombre de display es requerido.',
                 'nombre_display.string' => 'El campo nombre_display debe ser texto',
                 'nombre_display.max' => 'El campo nombre_display no puede superar 255 caracteres',
+                'permisos_crud.boolean' => 'El campo permisos_crud debe ser verdadero o falso',
             ]
         );
     }

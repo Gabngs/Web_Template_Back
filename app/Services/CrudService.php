@@ -55,7 +55,9 @@ class CrudService
         }
 
         $model = $modelClass::create($data);
-    
+
+        $model->refresh();
+
         if ($proceso) {
             $this->audit(
                 proceso: $proceso,

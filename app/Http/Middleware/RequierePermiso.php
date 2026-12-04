@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AccesoUsuario;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,20 +14,21 @@ class RequierePermiso
      * Uso en rutas — dos modos, distinguidos por el prefijo `can_`:
      *
      * 1) Slugs de rol (legacy, sin cambios — lo sigue usando Siaw):
-     *      ->middleware('permiso:isSuperUser')
-     *      ->middleware('permiso:isAdmin,isSuperUser')  (cualquiera de los dos)
+     *      ->middleware('permiso:GM')
+     *      ->middleware('permiso:isAdmin,GM')  (cualquiera de los dos)
      *
      * 2) Codenames del catálogo siaw_content_permisos (Agh/Nexo):
      *      ->middleware('permiso:can_create_habitaciones')
      *      ->middleware('permiso:can_update_x,can_admin_y')  (cualquiera de los dos)
-     *    Resuelve contra siaw_permiso_rol (por los roles del usuario) con
+     *    Resuelve con App\Support\AccesoUsuario: la UNIÓN de los roles del usuario
+     *    (siaw_usuarios.rol_id + siaw_rol_usuario, que se suman y no se pisan) con
      *    override explícito por usuario en siaw_permiso_usuario.permitido
-     *    (0 = denegado aunque el rol lo otorgue, 1 = otorgado aunque el rol
-     *    no lo tenga). isSuperUser siempre pasa cualquier codename — nunca
+     *    (0 = denegado aunque un rol lo otorgue, 1 = otorgado aunque ningún rol
+     *    lo tenga). GM siempre pasa cualquier codename — nunca
      *    se puede quedar bloqueado por un permiso mal asignado o sin sembrar.
      *
      * Antes de esta clase, todas las rutas de escritura de Agh/Nexo usaban el
-     * modo 1 con isSuperUser,isAdmin — un gate de rol, no de acción concreta,
+     * modo 1 con GM,isAdmin — un gate de rol, no de acción concreta,
      * pese a que el catálogo can_{accion}_{modulo} ya existía como data desde
      * los seeders (ver AghModulosAdminSeeder). Ese catálogo pasa a ser real acá.
      */
@@ -54,54 +56,19 @@ class RequierePermiso
 
     private function tieneAlgunRol(int $usuarioPkid, array $slugs): bool
     {
-        return DB::connection('dbsiaw')
-            ->table('siaw_rol_usuario as ru')
-            ->join('siaw_roles as r', 'r.pkid', '=', 'ru.rol_id')
-            ->where('ru.usuario_id', $usuarioPkid)
-            ->whereIn('r.slug', $slugs)
-            ->whereNull('r.deleted_at')
-            ->exists();
+        return AccesoUsuario::tieneRol($usuarioPkid, $slugs);
     }
 
     private function tieneAlgunCodename(int $usuarioPkid, array $codenames): bool
     {
-        $db = DB::connection('dbsiaw');
-
-        if ($this->tieneAlgunRol($usuarioPkid, ['isSuperUser'])) {
+        if (AccesoUsuario::esSuper($usuarioPkid)) {
             return true;
         }
 
-        $permisoIds = $db->table('siaw_content_permisos')->whereIn('codename', $codenames)->pluck('pkid');
-        if ($permisoIds->isEmpty()) {
-            return false;
-        }
+        $permisoIds = DB::connection('dbsiaw')->table('siaw_content_permisos')
+            ->whereIn('codename', $codenames)->whereNull('deleted_at')->pluck('pkid')->map(fn ($v) => (int) $v);
 
-        foreach ($permisoIds as $permisoId) {
-            $override = $db->table('siaw_permiso_usuario')
-                ->where('usuario_id', $usuarioPkid)
-                ->where('permiso_id', $permisoId)
-                ->whereNull('deleted_at')
-                ->value('permitido');
-
-            if ($override !== null) {
-                if ((bool) $override) {
-                    return true;
-                }
-                continue; // denegado explícitamente para este codename — probar el siguiente de la lista
-            }
-
-            $porRol = $db->table('siaw_rol_usuario as ru')
-                ->join('siaw_permiso_rol as pr', 'pr.rol_id', '=', 'ru.rol_id')
-                ->where('ru.usuario_id', $usuarioPkid)
-                ->where('pr.permiso_id', $permisoId)
-                ->exists();
-
-            if ($porRol) {
-                return true;
-            }
-        }
-
-        return false;
+        return $permisoIds->intersect(AccesoUsuario::permisoIds($usuarioPkid))->isNotEmpty();
     }
 
     private function forbidden(string $message): Response

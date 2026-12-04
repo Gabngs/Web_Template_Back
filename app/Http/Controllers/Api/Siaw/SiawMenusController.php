@@ -95,7 +95,7 @@ class SiawMenusController extends Controller
      *      path="/api/siaw_menus",
      *      tags={"siaw_menus"},
      *      summary="Registrar un menú",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -136,7 +136,7 @@ class SiawMenusController extends Controller
      *      path="/api/siaw_menus/{siaw_menu}",
      *      tags={"siaw_menus"},
      *      summary="Actualizar un menú",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_menu", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -176,7 +176,7 @@ class SiawMenusController extends Controller
      *      path="/api/siaw_menus/{siaw_menu}",
      *      tags={"siaw_menus"},
      *      summary="Eliminar un menú",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_menu", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(

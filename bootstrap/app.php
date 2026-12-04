@@ -37,6 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\ValidateSessionKey::class,
         );
 
+        // Va después de TrustProxies (global de Laravel): deja en la petición la IP real del visitante.
+        $middleware->append(\App\Http\Middleware\IpRealCloudflare::class);
+
         $middleware->alias([
             'session.key'      => \App\Http\Middleware\ValidateSessionKey::class,
             'forzar.cambio'    => \App\Http\Middleware\ForzarCambioPassword::class,

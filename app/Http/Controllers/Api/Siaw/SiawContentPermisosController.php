@@ -96,7 +96,7 @@ class SiawContentPermisosController extends Controller
      *      path="/api/siaw_content_permisos",
      *      tags={"siaw_content_permisos"},
      *      summary="Registrar un permiso",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,
@@ -131,7 +131,7 @@ class SiawContentPermisosController extends Controller
      *      path="/api/siaw_content_permisos/{siaw_content_permiso}",
      *      tags={"siaw_content_permisos"},
      *      summary="Actualizar un permiso",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_content_permiso", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\RequestBody(
@@ -165,7 +165,7 @@ class SiawContentPermisosController extends Controller
      *      path="/api/siaw_content_permisos/{siaw_content_permiso}",
      *      tags={"siaw_content_permisos"},
      *      summary="Eliminar un permiso",
-     *      description="Solo superuser/admin.",
+     *      description="Solo GM/admin.",
      *      security={{"bearerAuth":{}}},
      *      @OA\Parameter(name="siaw_content_permiso", in="path", required=true, @OA\Schema(type="string", format="uuid")),
      *      @OA\Response(
@@ -191,7 +191,7 @@ class SiawContentPermisosController extends Controller
      *      path="/api/siaw_content_permisos/bulk",
      *      tags={"siaw_content_permisos"},
      *      summary="Registrar múltiples permisos para un modelo",
-     *      description="Solo superuser/admin. Crea múltiples permisos asociados al mismo modelo de contenido.",
+     *      description="Solo GM/admin. Crea múltiples permisos asociados al mismo modelo de contenido.",
      *      security={{"bearerAuth":{}}},
      *      @OA\RequestBody(
      *          required=true,

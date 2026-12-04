@@ -74,8 +74,8 @@ class SiawMenusAdminSeeder extends Seeder
             }
         }
 
-        // 3. Asignar permisos a isSuperUser e isAdmin (idempotente)
-        $roles = $db->table('siaw_roles')->whereIn('slug', ['isSuperUser', 'isAdmin'])->get();
+        // 3. Asignar permisos a GM e isAdmin (idempotente)
+        $roles = $db->table('siaw_roles')->whereIn('slug', ['GM', 'isAdmin'])->get();
 
         foreach ($roles as $rol) {
             foreach ($permisoPkids as $permisoPkid) {
